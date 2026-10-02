@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "packetpilot"
+version = "0.1.0"
+description = "Capture and inspect network packets from the terminal"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["scapy>=2.5", "rich>=13"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov"]
+
+[project.scripts]
+packetpilot = "packetpilot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

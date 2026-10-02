@@ -1,0 +1,12 @@
+============================================================
+PACKETPILOT DEVELOPER LOG
+============================================================
+branch:dev
+------------------------------------------------------------
+Commit: feat: add packet filtering logic
+Modules Modified: src/packetpilot/filters.py, tests/test_filters.py
+------------------------------------------------------------
+- Implemented matches() function to filter PacketInfo by protocol, IP, and port criteria
+- Protocol matching treats UDP filter as also matching DNS packets (DNS rides on UDP)
+- Added comprehensive parametrized tests covering all filter combinations
+- Verified UDP filter correctly includes DNS protocol packets
