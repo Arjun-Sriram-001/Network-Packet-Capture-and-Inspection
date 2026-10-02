@@ -21,3 +21,15 @@ Modules Modified: src/packetpilot/display.py, tests/test_display.py
 - Implemented add() method to format and display packet rows with timestamps, IPs, ports, sizes, and TCP flags/DNS queries
 - Implemented summary() method to render a Rich Table with protocol counts, total packets, and total bytes
 - Added unit tests mocking Rich Console to verify formatting, color mapping, header, and summary table generation
+
+branch:dev
+------------------------------------------------------------
+Commit: feat: add CLI argument parsing and main loop
+Modules Modified: src/packetpilot/cli.py, tests/test_cli.py, src/packetpilot/parser.py, src/packetpilot/capture.py
+------------------------------------------------------------
+- Implemented build_parser() with argparse supporting all CLI options: iface, count, protocol, ip, port, read, list-ifaces, bpf
+- Implemented main() with FilterSpec construction, PacketDisplay integration, and capture dispatch (live vs pcap)
+- Added comprehensive error handling: PermissionError, FileNotFoundError, OSError, KeyboardInterrupt with clean exit codes
+- Implemented parse_packet() in parser.py to normalize Scapy packets into PacketInfo (IP/IPv6/ARP, TCP/UDP/ICMP, DNS)
+- Implemented capture.py with list_interfaces(), capture_live(), capture_pcap() using Scapy's sniff/rdpcap/get_if_list
+- Added 19 unit tests covering argument parsing, --list-ifaces, --read pcap, filter combinations, and error scenarios
