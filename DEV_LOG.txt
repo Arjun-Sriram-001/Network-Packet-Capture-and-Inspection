@@ -1,0 +1,10 @@
+============================================================
+PACKETPILOT DEVELOPER LOG
+============================================================
+------------------------------------------------------------
+Commit: feat: add models.py shared data contracts
+Modules Modified: src/packetpilot/models.py
+------------------------------------------------------------
+- Created the PacketInfo dataclass to standardize and normalize parsed packet headers (timestamp, source/destination IPs, protocol, ports, size, TCP flags, and DNS query/qtype details).
+- Added FilterSpec dataclass to support protocol, IP, and port filtering criteria.
+- Added a to_dict() serialization helper method to convert packet info to a dictionary format.
