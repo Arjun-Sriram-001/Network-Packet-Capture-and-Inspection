@@ -10,3 +10,14 @@ Modules Modified: src/packetpilot/filters.py, tests/test_filters.py
 - Protocol matching treats UDP filter as also matching DNS packets (DNS rides on UDP)
 - Added comprehensive parametrized tests covering all filter combinations
 - Verified UDP filter correctly includes DNS protocol packets
+
+branch:dev
+------------------------------------------------------------
+Commit: feat: add Rich terminal display
+Modules Modified: src/packetpilot/display.py, tests/test_display.py
+------------------------------------------------------------
+- Implemented PacketDisplay class with Rich console integration for colored terminal output
+- Added protocol color mapping: TCP=cyan, UDP=green, DNS=magenta, ICMP=yellow, ARP=blue, OTHER=white
+- Implemented add() method to format and display packet rows with timestamps, IPs, ports, sizes, and TCP flags/DNS queries
+- Implemented summary() method to render a Rich Table with protocol counts, total packets, and total bytes
+- Added unit tests mocking Rich Console to verify formatting, color mapping, header, and summary table generation
