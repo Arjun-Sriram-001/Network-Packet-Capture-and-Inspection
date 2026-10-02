@@ -1,6 +1,7 @@
 ============================================================
 PACKETPILOT DEVELOPER LOG
 ============================================================
+branch:main
 ------------------------------------------------------------
 Commit: feat: add models.py shared data contracts
 Modules Modified: src/packetpilot/models.py
@@ -8,3 +9,22 @@ Modules Modified: src/packetpilot/models.py
 - Created the PacketInfo dataclass to standardize and normalize parsed packet headers (timestamp, source/destination IPs, protocol, ports, size, TCP flags, and DNS query/qtype details).
 - Added FilterSpec dataclass to support protocol, IP, and port filtering criteria.
 - Added a to_dict() serialization helper method to convert packet info to a dictionary format.
+
+branch:capture-parser
+------------------------------------------------------------
+Commit: feat: add parser.py 
+Modules Modified: src/packetpilot/parser.py
+------------------------------------------------------------
+-parser.py acts as a translator and normalizer that converts "raw Scapy packets" into "clean PacketInfo objects."
+-It extracts fundamental capture metadata, including the packet timestamp and total size in bytes.
+-It detects Layer 3 IP headers (IPv4/IPv6) to safely record source and destination addresses.
+-It processes Layer 4 transport protocols, mapping TCP flags, UDP ports, ICMP, and ARP packets.
+-It inspects DNS layers to extract query domain names and record types before packaging the normalized data.
+------------------------------------------------------------
+Commit: feat: add capture.py
+Modules Modified: src/packetpilot/capture.py, tests/test_capture.py
+------------------------------------------------------------
+-capture.py acts as the live listener and runner component that interfaces directly with network cards using Scapy's sniff function.
+-It provides a process_packet callback function to seamlessly pass captured raw packets into the parser normalizer.
+-It implements start_packet_capture to configure network interface binding, packet count limits, and low-memory handling via store=False.
+-It includes automated test validation in test_capture.py to verify callback routing and output behavior.
