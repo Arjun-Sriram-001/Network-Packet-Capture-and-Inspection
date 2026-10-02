@@ -1,58 +1,99 @@
 from __future__ import annotations
-from scapy.layers.inet import IP, TCP, UDP, ICMP
-from scapy.layers.inet6 import IPv6
-from scapy.layers.l2 import ARP
-from scapy.layers.dns import DNS, DNSQR
-
-from .models import PacketInfo
-
-DNS_QTYPES = {
-    1: "A", 2: "NS", 5: "CNAME", 6: "SOA", 12: "PTR", 15: "MX",
-    16: "TXT", 28: "AAAA", 33: "SRV", 65: "HTTPS", 255: "ANY",
-}
+from typing import Optional
+from scapy.all import Packet, IP, IPv6, TCP, UDP, ICMP, DNS, ARP
+from packetpilot.models import PacketInfo
 
 TCP_FLAG_MAP = [
-    ("F", "FIN"), ("S", "SYN"), ("R", "RST"), ("P", "PSH"),
-    ("A", "ACK"), ("U", "URG"), ("E", "ECE"), ("C", "CWR"),
+     ("S", "SYN"),
+    ("A", "ACK"),
+     ("F", "FIN"),
+    ("U", "URG"),
+    ("R", "RST"),
+    ("E", "ECE"),
+    ("P", "PSH"),
+    ("C", "CWR"),
 ]
 
+def _top_flags(flag_str: str) -> str:
+    names = []
+    for letter, name in TCP_FLAG_MAP:
+        if letter in flag_str:
+            names.append(name)
+    return ", ".join(names)
 
-def _tcp_flags(flag_str: str) -> str:
-    names = [name for letter, name in TCP_FLAG_MAP if letter in flag_str]
-    return ",".join(names)
+def parse_packet(pkt: Packet) -> PacketInfo:
+    timestamp = float(getattr(pkt, "time", 0.0))
+    size = len(pkt)
+    
+    src_ip: Optional[str] = None
+    dst_ip: Optional[str] = None
+    protocol: str = "OTHER"
+    src_port: Optional[int] = None
+    dst_port: Optional[int] = None
+    tcp_flags: Optional[str] = None
+    dns_query: Optional[str] = None
+    dns_qtype: Optional[str] = None
 
-
-def parse_packet(pkt) -> PacketInfo:
-    info = PacketInfo(
-        timestamp=float(getattr(pkt, "time", 0.0)),
-        src_ip=None, dst_ip=None, protocol="OTHER",
-        src_port=None, dst_port=None, size=len(pkt),
-    )
-
+    # Extract IP layer (IPv4 or IPv6)
     if pkt.haslayer(IP):
-        info.src_ip, info.dst_ip = pkt[IP].src, pkt[IP].dst
+        src_ip = pkt[IP].src
+        dst_ip = pkt[IP].dst
     elif pkt.haslayer(IPv6):
-        info.src_ip, info.dst_ip = pkt[IPv6].src, pkt[IPv6].dst
-    elif pkt.haslayer(ARP):
-        info.protocol = "ARP"
-        info.src_ip, info.dst_ip = pkt[ARP].psrc, pkt[ARP].pdst
-        return info
+        src_ip = pkt[IPv6].src
+        dst_ip = pkt[IPv6].dst
 
+    # Extract Transport/Protocol layers
     if pkt.haslayer(TCP):
-        info.protocol = "TCP"
-        info.src_port, info.dst_port = int(pkt[TCP].sport), int(pkt[TCP].dport)
-        info.tcp_flags = _tcp_flags(str(pkt[TCP].flags))
+        protocol = "TCP"
+        src_port = pkt[TCP].sport
+        dst_port = pkt[TCP].dport
+        if pkt[TCP].flags:
+            tcp_flags = _top_flags(str(pkt[TCP].flags))
     elif pkt.haslayer(UDP):
-        info.protocol = "UDP"
-        info.src_port, info.dst_port = int(pkt[UDP].sport), int(pkt[UDP].dport)
+        protocol = "UDP"
+        src_port = pkt[UDP].sport
+        dst_port = pkt[UDP].dport
     elif pkt.haslayer(ICMP):
-        info.protocol = "ICMP"
+        protocol = "ICMP"
+    elif pkt.haslayer(ARP):
+        protocol = "ARP"
+        if hasattr(pkt[ARP], "psrc"):
+            src_ip = pkt[ARP].psrc
+        if hasattr(pkt[ARP], "pdst"):
+            dst_ip = pkt[ARP].pdst
 
-    if pkt.haslayer(DNS) and pkt.haslayer(DNSQR):
-        info.protocol = "DNS"
-        qr = pkt[DNSQR]
-        qname = qr.qname
-        info.dns_query = (qname.decode(errors="replace") if isinstance(qname, bytes) else str(qname)).rstrip(".")
-        info.dns_qtype = DNS_QTYPES.get(int(qr.qtype), str(qr.qtype))
+    # Check for DNS layer overlay
+    if pkt.haslayer(DNS):
+        protocol = "DNS"
+        dns_layer = pkt[DNS]
+        if dns_layer.qd:
+            try:
+                dns_query = dns_layer.qd.qname.decode("utf-8", errors="ignore").rstrip(".")
+                qtype_val = dns_layer.qd.qtype          
+                if qtype_val == 1:
+                    dns_qtype = "A"
+                elif qtype_val == 28:
+                    dns_qtype = "AAAA"
+                elif qtype_val == 15:
+                    dns_qtype = "MX"
+                elif qtype_val == 16:
+                    dns_qtype = "TXT"
+                elif qtype_val == 5:
+                    dns_qtype = "CNAME"
+                else:
+                    dns_qtype = str(qtype_val)
+            except Exception:
+                pass
 
-    return info
+    return PacketInfo(
+        timestamp=timestamp,
+        src_ip=src_ip,
+        dst_ip=dst_ip,
+        protocol=protocol,
+        src_port=src_port,
+        dst_port=dst_port,
+        size=size,
+        tcp_flags=tcp_flags,
+        dns_query=dns_query,
+        dns_qtype=dns_qtype,
+    )

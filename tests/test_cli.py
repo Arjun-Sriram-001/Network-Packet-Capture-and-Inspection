@@ -83,8 +83,7 @@ def test_main_list_ifaces(mock_list_ifaces, capsys):
 
 
 @patch("packetpilot.cli.capture.capture_pcap")
-@patch("packetpilot.cli.parse_packet")
-def test_main_read_pcap(mock_parse_packet, mock_capture_pcap, capsys):
+def test_main_read_pcap(mock_capture_pcap, capsys):
     mock_info = MagicMock()
     mock_info.protocol = "TCP"
     mock_info.src_ip = "10.0.0.1"
@@ -96,10 +95,9 @@ def test_main_read_pcap(mock_parse_packet, mock_capture_pcap, capsys):
     mock_info.dns_query = None
     mock_info.dns_qtype = None
     mock_info.timestamp = 1699999999.0
-    mock_parse_packet.return_value = mock_info
 
     def fake_capture_pcap(path, callback, count=0):
-        callback(MagicMock())
+        callback(mock_info)
     
     mock_capture_pcap.side_effect = fake_capture_pcap
 
@@ -146,8 +144,7 @@ def test_main_keyboard_interrupt(mock_capture_live, capsys):
 
 
 @patch("packetpilot.cli.capture.capture_pcap")
-@patch("packetpilot.cli.parse_packet")
-def test_main_filter_protocol(mock_parse_packet, mock_capture_pcap, capsys):
+def test_main_filter_protocol(mock_capture_pcap, capsys):
     mock_info = MagicMock()
     mock_info.protocol = "UDP"
     mock_info.src_ip = "10.0.0.1"
@@ -159,10 +156,9 @@ def test_main_filter_protocol(mock_parse_packet, mock_capture_pcap, capsys):
     mock_info.dns_query = None
     mock_info.dns_qtype = None
     mock_info.timestamp = 1699999999.0
-    mock_parse_packet.return_value = mock_info
 
     def fake_capture_pcap(path, callback, count=0):
-        callback(MagicMock())
+        callback(mock_info)
     
     mock_capture_pcap.side_effect = fake_capture_pcap
 
@@ -173,8 +169,7 @@ def test_main_filter_protocol(mock_parse_packet, mock_capture_pcap, capsys):
 
 
 @patch("packetpilot.cli.capture.capture_pcap")
-@patch("packetpilot.cli.parse_packet")
-def test_main_filter_ip(mock_parse_packet, mock_capture_pcap, capsys):
+def test_main_filter_ip(mock_capture_pcap, capsys):
     mock_info = MagicMock()
     mock_info.protocol = "TCP"
     mock_info.src_ip = "10.0.0.1"
@@ -186,10 +181,9 @@ def test_main_filter_ip(mock_parse_packet, mock_capture_pcap, capsys):
     mock_info.dns_query = None
     mock_info.dns_qtype = None
     mock_info.timestamp = 1699999999.0
-    mock_parse_packet.return_value = mock_info
 
     def fake_capture_pcap(path, callback, count=0):
-        callback(MagicMock())
+        callback(mock_info)
     
     mock_capture_pcap.side_effect = fake_capture_pcap
 
@@ -198,8 +192,7 @@ def test_main_filter_ip(mock_parse_packet, mock_capture_pcap, capsys):
 
 
 @patch("packetpilot.cli.capture.capture_pcap")
-@patch("packetpilot.cli.parse_packet")
-def test_main_filter_port(mock_parse_packet, mock_capture_pcap, capsys):
+def test_main_filter_port(mock_capture_pcap, capsys):
     mock_info = MagicMock()
     mock_info.protocol = "TCP"
     mock_info.src_ip = "10.0.0.1"
@@ -211,10 +204,9 @@ def test_main_filter_port(mock_parse_packet, mock_capture_pcap, capsys):
     mock_info.dns_query = None
     mock_info.dns_qtype = None
     mock_info.timestamp = 1699999999.0
-    mock_parse_packet.return_value = mock_info
 
     def fake_capture_pcap(path, callback, count=0):
-        callback(MagicMock())
+        callback(mock_info)
     
     mock_capture_pcap.side_effect = fake_capture_pcap
 

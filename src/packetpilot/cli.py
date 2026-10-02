@@ -4,7 +4,6 @@ import sys
 
 from .models import FilterSpec
 from .filters import matches
-from .parser import parse_packet
 from .display import PacketDisplay
 from . import capture
 
@@ -41,12 +40,8 @@ def main(argv=None) -> int:
     display = PacketDisplay()
     shown = 0
 
-    def on_packet(pkt):
+    def on_packet(info):
         nonlocal shown
-        try:
-            info = parse_packet(pkt)
-        except Exception:
-            return
         if matches(info, spec):
             display.add(info)
             shown += 1
