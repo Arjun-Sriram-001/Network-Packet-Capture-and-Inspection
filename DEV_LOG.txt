@@ -59,3 +59,32 @@ Modules Modified: src/packetpilot/cli.py, tests/test_cli.py
 - Implemented main() with FilterSpec construction, PacketDisplay integration, and capture dispatch (live vs pcap)
 - Added comprehensive error handling: PermissionError, FileNotFoundError, OSError, KeyboardInterrupt with clean exit codes
 - Added 19 unit tests covering argument parsing, --list-ifaces, --read pcap, filter combinations, and error scenarios
+
+branch:dev_v2
+------------------------------------------------------------
+Commit: feat: implement multiprocessing pipeline, plugin system, and multiple backends
+Modules Modified: pyproject.toml, src/packetpilot/models.py, src/packetpilot/parser.py, src/packetpilot/display.py, src/packetpilot/cli.py, src/packetpilot/capture.py
+Modules Added: src/packetpilot/core/, src/packetpilot/capture/, src/packetpilot/parsing/, src/packetpilot/output/, src/packetpilot/plugins/
+------------------------------------------------------------
+- Extended PacketInfo with app_protocol and typed app_data (HTTPInfo, TLSInfo, DHCPInfo, FTPInfo)
+- Added plugin system with setuptools entry points (packetpilot.parsers group)
+- Implemented 4 builtin protocol plugins:
+  * HTTP: request/response parsing (method, URL, host, user-agent, status, content-type)
+  * TLS: ClientHello SNI extraction, version, cipher suite, certificate info
+  * DHCP: message type (DISCOVER/OFFER/REQUEST/ACK), offered IP, server ID, lease time, client MAC
+  * FTP: commands (USER, PASS, RETR, STOR, etc.) and response codes
+- Added multiprocessing pipeline (Pipeline, QueueManager, WorkerPool) with producer-consumer architecture
+- Implemented 3 capture backends:
+  * scapy: default, pure Python, portable
+  * pyshark: tshark/Wireshark wrapper, full protocol support
+  * pcapy: libpcap bindings, maximum throughput
+- Added output writers: Rich (default), JSON Lines, PCAP
+- New CLI options: --backend, --workers, --queue-size, --plugins, --no-plugins, --output, --output-file, --json-fields
+- Maintained backward compatibility with existing capture.py API
+- All 41 existing tests pass
+------------------------------------------------------------
+Commit: docs: add README.md and update DEV_LOG
+Modules Modified: README.md, DEV_LOG.txt
+------------------------------------------------------------
+- Added comprehensive README with architecture overview, usage examples, plugin development guide
+- Updated DEV_LOG with dev_v2 changes
