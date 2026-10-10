@@ -13,6 +13,10 @@ PROTO_COLORS = {
     "ICMP": "yellow",
     "ARP": "blue",
     "OTHER": "white",
+    "HTTP": "bright_magenta",
+    "TLS": "bright_cyan",
+    "DHCP": "bright_yellow",
+    "FTP": "bright_green",
 }
 
 
@@ -33,9 +37,16 @@ class PacketDisplay:
         self.total_bytes += info.size
         color = PROTO_COLORS.get(info.protocol, "white")
         t = datetime.fromtimestamp(info.timestamp).strftime("%H:%M:%S")
+
         extra = info.tcp_flags or ""
         if info.dns_query:
             extra = f"{info.dns_qtype} {info.dns_query}"
+        if info.app_protocol and info.app_data:
+            if hasattr(info.app_data, "summary"):
+                extra = info.app_data.summary()
+            else:
+                extra = f"[{info.app_protocol}] {info.app_data}"
+
         self.console.print(
             f"{t}  {info.src_ip or '-':<16}  {info.dst_ip or '-':<16}  "
             f"[{color}]{info.protocol:<5}[/{color}]  "
