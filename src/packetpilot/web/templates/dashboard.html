@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PacketPilot // Live Cyber Inspection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #070a12;
+      --bg-card: rgba(15, 23, 42, 0.75);
+      --bg-elevated: rgba(30, 41, 59, 0.6);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-glow: rgba(56, 189, 248, 0.3);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --color-cyan: #06b6d4;
+      --color-green: #10b981;
+      --color-purple: #a855f7;
+      --color-amber: #f59e0b;
+      --color-blue: #38bdf8;
+      --color-red: #ef4444;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.08) 0%, transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    /* Ambient Scanline Animation */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 3px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.4), transparent);
+      animation: scan 6s linear infinite;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.7;
+    }
+
+    @keyframes scan {
+      0% { top: 0%; }
+      100% { top: 100%; }
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-cyan);
+    }
+
+    /* Header Bar */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(10, 15, 29, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 6px 12px;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--color-blue);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .search-box input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 13px;
+      font-family: var(--font-mono);
+      width: 220px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-main);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn:hover {
+      background: rgba(51, 65, 85, 0.8);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(59, 130, 246, 0.3));
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+    }
+    .btn-primary:hover {
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    /* Container */
+    .dashboard-container {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Metric Cards Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 16px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .metric-card:hover {
+      border-color: rgba(56, 189, 248, 0.3);
+      transform: translateY(-2px);
+    }
+
+    .metric-card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--card-accent, var(--color-cyan)), transparent);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .metric-value {
+      font-size: 26px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      letter-spacing: -0.5px;
+      color: var(--text-main);
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 4px;
+    }
+
+    /* Main Workspace: Table + Analytics */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Table Container */
+    .table-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 580px;
+    }
+
+    .panel-header {
+      padding: 12px 18px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .table-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      text-align: left;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: rgba(15, 23, 42, 0.98);
+      backdrop-filter: blur(8px);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      z-index: 10;
+    }
+
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      white-space: nowrap;
+    }
+
+    tr {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    tr:hover {
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    tr.selected {
+      background: rgba(56, 189, 248, 0.16) !important;
+      border-left: 3px solid var(--color-cyan);
+    }
+
+    /* Protocol Badges */
+    .badge-proto {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .proto-TCP { background: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.3); }
+    .proto-UDP { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .proto-DNS { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
+    .proto-TLS { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .proto-HTTP { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+    .proto-ICMP { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .proto-ARP { background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); }
+    .proto-OTHER { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    /* Right Sidebar Analytics */
+    .sidebar-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .chart-header {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 180px;
+    }
+
+    /* Top Talkers List */
+    .talker-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+    .talker-ip { color: var(--text-main); font-weight: 500; }
+    .talker-bytes { color: var(--color-cyan); }
+
+    /* Bottom Wireshark Packet Inspector Drawer */
+    .inspector-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      display: none; /* Shows on selection */
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .inspector-tabs {
+      display: flex;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 16px;
+    }
+
+    .tab-btn {
+      padding: 12px 18px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      color: var(--color-cyan);
+      border-bottom-color: var(--color-cyan);
+    }
+
+    .inspector-content {
+      padding: 16px 20px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    /* Layer Tree View */
+    .layer-node {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 8px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .layer-header {
+      padding: 8px 12px;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: rgba(30, 41, 59, 0.4);
+    }
+    .layer-header:hover {
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .layer-body {
+      padding: 8px 16px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Hex Dump View */
+    .hex-dump-table {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .hex-dump-table td {
+      padding: 2px 8px;
+      border: none;
+    }
+    .hex-offset { color: #64748b; font-weight: 600; }
+    .hex-bytes { color: #38bdf8; letter-spacing: 1px; }
+    .hex-ascii { color: #f1f5f9; letter-spacing: 0.5px; border-left: 1px solid var(--border-subtle); }
+
+    /* Sessions Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-window {
+      background: #0f172a;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      width: 600px;
+      max-width: 90%;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #38bdf8;">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        PacketPilot
+      </div>
+      <div class="status-badge" id="captureStatus">
+        <span class="status-dot"></span>
+        <span id="captureStatusText">LIVE CAPTURE</span>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="filterInput" placeholder="Filter IP, Port, Protocol...">
+      </div>
+
+      <button class="btn btn-primary" id="toggleCaptureBtn" onclick="toggleCapture()">
+        <span id="captureBtnIcon">⏸</span>
+        <span id="captureBtnText">Pause</span>
+      </button>
+
+      <button class="btn" onclick="clearPackets()">
+        <span>🧹</span> Clear
+      </button>
+
+      <button class="btn" id="saveDbBtn" onclick="saveSessionToDb()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #34d399;">
+        <span>💾</span> Save to SQLite
+      </button>
+
+      <button class="btn" onclick="openSessionsModal()">
+        <span>📂</span> SQLite History
+      </button>
+    </div>
+  </header>
+
+  <!-- Dashboard Container -->
+  <div class="dashboard-container">
+
+    <!-- 4 Metric Cards -->
+    <div class="metrics-grid">
+      <div class="metric-card" style="--card-accent: var(--color-cyan);">
+        <div class="metric-label">
+          <span>Throughput</span>
+          <span style="color: var(--color-cyan);">⚡ SPEED</span>
+        </div>
+        <div class="metric-value" id="throughputValue">0.00 KB/s</div>
+        <div class="metric-sub">Real-time bandwidth</div>
+      </div>
+
+      <div class="metric-card" style="--card-accent: var(--color-green);">
+        <div class="metric-label">
+          <span>Packet Rate</span>
+          <span style="color: var(--color-green);">📈 PPS</span>
+        </div>
+        <div class="metric-value" id="rateValue">0 pkts/s</div>
+        <div class="metric-sub">Ingestion rate</div>
+      </div>
+
+      <div class="metric-card" style="--card-accent: var(--color-purple);">
+        <div class="metric-label">
+          <span>Total Packets</span>
+          <span style="color: var(--color-purple);">📦 COUNT</span>
+        </div>
+        <div class="metric-value" id="totalPacketsValue">0</div>
+        <div class="metric-sub">Total packets seen</div>
+      </div>
+
+      <div class="metric-card" style="--card-accent: var(--color-amber);">
+        <div class="metric-label">
+          <span>Total Volume</span>
+          <span style="color: var(--color-amber);">💾 BYTES</span>
+        </div>
+        <div class="metric-value" id="totalBytesValue">0 KB</div>
+        <div class="metric-sub">Aggregated payload</div>
+      </div>
+    </div>
+
+    <!-- Main Workspace (Table + Sidebar) -->
+    <div class="workspace-grid">
+
+      <!-- Live Packet Table -->
+      <div class="table-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            Packet Stream
+          </div>
+          <div style="font-size: 11px; color: var(--text-dim); display: flex; align-items: center; gap: 10px;">
+            <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
+              <input type="checkbox" id="autoScrollCheck" checked>
+              Auto-Scroll
+            </label>
+            <span id="streamCounter">0 shown</span>
+          </div>
+        </div>
+
+        <div class="table-scroll" id="tableScrollContainer">
+          <table id="packetTable">
+            <thead>
+              <tr>
+                <th style="width: 50px;">#</th>
+                <th style="width: 85px;">Time</th>
+                <th style="width: 150px;">Source</th>
+                <th style="width: 150px;">Destination</th>
+                <th style="width: 80px;">Proto</th>
+                <th style="width: 65px;">Length</th>
+                <th>Summary / Payload</th>
+              </tr>
+            </thead>
+            <tbody id="packetTableBody">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right Analytics Sidebar -->
+      <div class="sidebar-panel">
+
+        <!-- Protocol Distribution Donut -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span>Protocol Distribution</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="protocolChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Top Talkers -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span>Top Endpoints</span>
+          </div>
+          <div id="topTalkersList">
+            <div style="font-size: 11px; color: var(--text-dim); text-align: center; padding: 20px;">
+              Waiting for traffic...
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Wireshark Packet Inspector Panel -->
+    <div class="inspector-panel" id="inspectorPanel">
+      <div class="inspector-tabs">
+        <button class="tab-btn active" id="tabLayersBtn" onclick="switchInspectorTab('layers')">
+          Protocol Tree (Wireshark View)
+        </button>
+        <button class="tab-btn" id="tabHexBtn" onclick="switchInspectorTab('hex')">
+          Raw Hex & ASCII Dump
+        </button>
+        <div style="margin-left: auto; display: flex; align-items: center;">
+          <button class="btn" style="padding: 4px 8px; font-size: 11px;" onclick="closeInspector()">✖ Close</button>
+        </div>
+      </div>
+
+      <div class="inspector-content">
+        <!-- Layer Tree View -->
+        <div id="inspectorLayerView">
+          <!-- Dynamically populated layer nodes -->
+        </div>
+
+        <!-- Hex Dump View -->
+        <div id="inspectorHexView" style="display: none;">
+          <table class="hex-dump-table" id="hexDumpTable">
+            <!-- Dynamically populated hex rows -->
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SQLite Sessions Modal -->
+  <div class="modal-backdrop" id="sessionsModal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div style="font-weight: 700; font-size: 14px;">📂 SQLite Captured Sessions</div>
+        <button class="btn" onclick="closeSessionsModal()">✖</button>
+      </div>
+      <div class="modal-body" id="sessionsModalBody">
+        <div style="text-align: center; color: var(--text-muted); padding: 20px;">Loading sessions...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State management
+    let isCapturing = true;
+    let packetCounter = 0;
+    let packetsData = [];
+    let selectedPacketIndex = null;
+    let autoScroll = true;
+
+    // Protocol counting
+    const protoCounts = { TCP: 0, UDP: 0, DNS: 0, TLS: 0, HTTP: 0, ICMP: 0, ARP: 0, OTHER: 0 };
+    const ipCounts = {};
+    let totalBytes = 0;
+    let lastBytesSample = 0;
+    let lastTimeSample = Date.now();
+    let currentThroughput = "0.00 KB/s";
+    let ppsCount = 0;
+    let lastPpsSample = 0;
+
+    // Elements
+    const tableBody = document.getElementById("packetTableBody");
+    const tableScrollContainer = document.getElementById("tableScrollContainer");
+    const autoScrollCheck = document.getElementById("autoScrollCheck");
+    const streamCounter = document.getElementById("streamCounter");
+    const throughputEl = document.getElementById("throughputValue");
+    const rateEl = document.getElementById("rateValue");
+    const totalPacketsEl = document.getElementById("totalPacketsValue");
+    const totalBytesEl = document.getElementById("totalBytesValue");
+    const inspectorPanel = document.getElementById("inspectorPanel");
+
+    autoScrollCheck.addEventListener("change", (e) => {
+      autoScroll = e.target.checked;
+    });
+
+    // Chart.js Setup
+    const protoCtx = document.getElementById('protocolChart').getContext('2d');
+    const protoChart = new Chart(protoCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['TCP', 'UDP', 'DNS', 'TLS', 'HTTP', 'ICMP', 'OTHER'],
+        datasets: [{
+          data: [0, 0, 0, 0, 0, 0, 0],
+          backgroundColor: [
+            '#06b6d4', '#10b981', '#a855f7', '#f59e0b', '#38bdf8', '#ef4444', '#64748b'
+          ],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: {
+              color: '#94a3b8',
+              font: { family: 'JetBrains Mono', size: 10 },
+              boxWidth: 8
+            }
+          }
+        },
+        cutout: '70%'
+      }
+    });
+
+    // Update Bandwidth and PPS interval
+    setInterval(() => {
+      const now = Date.now();
+      const elapsed = (now - lastTimeSample) / 1000;
+      if (elapsed > 0) {
+        const deltaBytes = totalBytes - lastBytesSample;
+        const speedKBs = (deltaBytes / 1024) / elapsed;
+        if (speedKBs > 1024) {
+          throughputEl.innerText = (speedKBs / 1024).toFixed(2) + " MB/s";
+        } else {
+          throughputEl.innerText = speedKBs.toFixed(2) + " KB/s";
+        }
+
+        const deltaPps = (packetCounter - lastPpsSample) / elapsed;
+        rateEl.innerText = Math.round(deltaPps) + " pkts/s";
+
+        lastBytesSample = totalBytes;
+        lastPpsSample = packetCounter;
+        lastTimeSample = now;
+      }
+    }, 1000);
+
+    // WebSocket Connection
+    let ws = null;
+
+    function connectWebSocket() {
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${protocol}//${window.location.host}/ws`;
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        document.getElementById("captureStatusText").innerText = "LIVE CAPTURE";
+        document.getElementById("captureStatus").style.color = "#34d399";
+      };
+
+      ws.onmessage = (event) => {
+        if (!isCapturing) return;
+        try {
+          const packet = JSON.parse(event.data);
+          handlePacket(packet);
+        } catch (err) {
+          console.error("Malformed packet received:", err);
+        }
+      };
+
+      ws.onclose = () => {
+        document.getElementById("captureStatusText").innerText = "DISCONNECTED";
+        document.getElementById("captureStatus").style.color = "#ef4444";
+        setTimeout(connectWebSocket, 2000); // Auto reconnect
+      };
+    }
+
+    connectWebSocket();
+
+    // Ingest Packet
+    function handlePacket(pkt) {
+      packetCounter++;
+      packetsData.push(pkt);
+      if (packetsData.length > 2000) packetsData.shift(); // Keep buffer manageable
+
+      totalBytes += pkt.size;
+
+      // Protocol counts
+      const proto = pkt.app_protocol || pkt.protocol || "OTHER";
+      if (protoCounts[proto] !== undefined) {
+        protoCounts[proto]++;
+      } else {
+        protoCounts["OTHER"]++;
+      }
+
+      // IP counts
+      if (pkt.src_ip) ipCounts[pkt.src_ip] = (ipCounts[pkt.src_ip] || 0) + 1;
+      if (pkt.dst_ip) ipCounts[pkt.dst_ip] = (ipCounts[pkt.dst_ip] || 0) + 1;
+
+      // Update counters
+      totalPacketsEl.innerText = packetCounter.toLocaleString();
+      if (totalBytes > 1024 * 1024) {
+        totalBytesEl.innerText = (totalBytes / (1024 * 1024)).toFixed(2) + " MB";
+      } else {
+        totalBytesEl.innerText = (totalBytes / 1024).toFixed(1) + " KB";
+      }
+
+      // Check search filter for live append
+      if (matchesFilter(pkt)) {
+        appendTableRow(pkt, packetCounter);
+      }
+
+      // Throttled Chart Update
+      if (packetCounter % 5 === 0) {
+        updateChartAndTalkers();
+      }
+    }
+
+    function matchesFilter(pkt) {
+      const q = document.getElementById("filterInput").value.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        (pkt.src_ip && pkt.src_ip.toLowerCase().includes(q)) ||
+        (pkt.dst_ip && pkt.dst_ip.toLowerCase().includes(q)) ||
+        (pkt.protocol && pkt.protocol.toLowerCase().includes(q)) ||
+        (pkt.app_protocol && pkt.app_protocol.toLowerCase().includes(q)) ||
+        (pkt.src_port && String(pkt.src_port).includes(q)) ||
+        (pkt.dst_port && String(pkt.dst_port).includes(q)) ||
+        (pkt.tcp_flags && pkt.tcp_flags.toLowerCase().includes(q)) ||
+        (pkt.dns_query && pkt.dns_query.toLowerCase().includes(q)) ||
+        (pkt.summary && pkt.summary.toLowerCase().includes(q))
+      );
+    }
+
+    // Attach real-time filter input listener
+    document.getElementById("filterInput").addEventListener("input", () => {
+      renderFilteredTable();
+    });
+
+    function renderFilteredTable() {
+      tableBody.innerHTML = "";
+      let count = 0;
+      for (let i = 0; i < packetsData.length; i++) {
+        const pkt = packetsData[i];
+        if (matchesFilter(pkt)) {
+          appendTableRow(pkt, i + 1, false);
+          count++;
+        }
+      }
+      streamCounter.innerText = `${count} matching`;
+    }
+
+    function updateChartAndTalkers() {
+      // Donut Chart
+      protoChart.data.datasets[0].data = [
+        protoCounts.TCP,
+        protoCounts.UDP,
+        protoCounts.DNS,
+        protoCounts.TLS,
+        protoCounts.HTTP,
+        protoCounts.ICMP,
+        protoCounts.OTHER
+      ];
+      protoChart.update('none');
+
+      // Top talkers
+      const sortedIps = Object.entries(ipCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      const talkersList = document.getElementById("topTalkersList");
+      if (sortedIps.length > 0) {
+        talkersList.innerHTML = sortedIps.map(([ip, count]) => `
+          <div class="talker-row">
+            <span class="talker-ip">${ip}</span>
+            <span class="talker-bytes">${count} pkts</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function appendTableRow(pkt, num, shouldScroll = true) {
+      const row = document.createElement("tr");
+      row.id = `row-${num}`;
+      row.onclick = () => selectPacket(pkt, num, row);
+
+      const protoName = pkt.app_protocol || pkt.protocol || "OTHER";
+      const timeStr = new Date(pkt.timestamp * 1000).toTimeString().split(" ")[0];
+      const srcStr = pkt.src_port ? `${pkt.src_ip}:${pkt.src_port}` : (pkt.src_ip || "-");
+      const dstStr = pkt.dst_port ? `${pkt.dst_ip}:${pkt.dst_port}` : (pkt.dst_ip || "-");
+
+      row.innerHTML = `
+        <td style="color: var(--text-dim);">${num}</td>
+        <td style="color: var(--text-muted);">${timeStr}</td>
+        <td>${srcStr}</td>
+        <td>${dstStr}</td>
+        <td><span class="badge-proto proto-${protoName}">${protoName}</span></td>
+        <td style="color: var(--text-muted);">${pkt.size}</td>
+        <td style="color: var(--text-main); font-size: 11px;">${escapeHtml(pkt.summary || '')}</td>
+      `;
+
+      tableBody.appendChild(row);
+
+      // Keep max 250 rows in DOM during live capture for performance
+      if (tableBody.children.length > 250 && shouldScroll) {
+        tableBody.removeChild(tableBody.firstChild);
+      }
+
+      streamCounter.innerText = `${tableBody.children.length} in view`;
+
+      if (autoScroll && shouldScroll) {
+        tableScrollContainer.scrollTop = tableScrollContainer.scrollHeight;
+      }
+    }
+
+    function selectPacket(pkt, num, rowElem) {
+      document.querySelectorAll("#packetTableBody tr").forEach(r => r.classList.remove("selected"));
+      if (rowElem) rowElem.classList.add("selected");
+
+      selectedPacketIndex = num;
+      inspectorPanel.style.display = "block";
+
+      renderLayerTree(pkt);
+      renderHexDump(pkt.raw_hex || "");
+    }
+
+    function renderLayerTree(pkt) {
+      const layerView = document.getElementById("inspectorLayerView");
+      const proto = pkt.app_protocol || pkt.protocol;
+
+      let html = "";
+
+      // Ethernet
+      html += `
+        <div class="layer-node">
+          <div class="layer-header" onclick="toggleNode(this)">
+            <span>▼ Ethernet II (Physical Data Link)</span>
+          </div>
+          <div class="layer-body">
+            Protocol Family: ${pkt.protocol}<br>
+            Total Frame Length: ${pkt.size} bytes
+          </div>
+        </div>
+      `;
+
+      // IP Layer
+      if (pkt.src_ip && pkt.dst_ip) {
+        html += `
+          <div class="layer-node">
+            <div class="layer-header" onclick="toggleNode(this)">
+              <span>▼ Internet Protocol Version 4 (IPv4)</span>
+            </div>
+            <div class="layer-body">
+              Source IP: ${pkt.src_ip}<br>
+              Destination IP: ${pkt.dst_ip}<br>
+              Next Protocol: ${pkt.protocol}
+            </div>
+          </div>
+        `;
+      }
+
+      // Transport Layer
+      if (pkt.src_port || pkt.dst_port) {
+        html += `
+          <div class="layer-node">
+            <div class="layer-header" onclick="toggleNode(this)">
+              <span>▼ Transmission Control Protocol / UDP</span>
+            </div>
+            <div class="layer-body">
+              Source Port: ${pkt.src_port || 'N/A'}<br>
+              Destination Port: ${pkt.dst_port || 'N/A'}<br>
+              ${pkt.tcp_flags ? `TCP Flags: [${pkt.tcp_flags}]<br>` : ''}
+              ${pkt.dns_query ? `DNS Query: ${pkt.dns_query} (${pkt.dns_qtype || 'A'})<br>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // Application Payload Layer
+      if (pkt.app_data) {
+        html += `
+          <div class="layer-node">
+            <div class="layer-header" onclick="toggleNode(this)">
+              <span>▼ Application Layer: ${pkt.app_protocol || 'Deep Packet Inspection'}</span>
+            </div>
+            <div class="layer-body">
+              <pre style="font-family: var(--font-mono); font-size: 11px; color: var(--color-cyan);">${JSON.stringify(pkt.app_data, null, 2)}</pre>
+            </div>
+          </div>
+        `;
+      }
+
+      layerView.innerHTML = html;
+    }
+
+    function renderHexDump(hexString) {
+      const hexTable = document.getElementById("hexDumpTable");
+      if (!hexString) {
+        hexTable.innerHTML = "<tr><td colspan='3' style='color: var(--text-dim);'>No raw payload bytes available</td></tr>";
+        return;
+      }
+
+      // Hex string is space-separated hex bytes, e.g. "45 00 00 3c 1c ..."
+      const bytes = hexString.trim().split(/\s+/);
+      let rowsHtml = "";
+
+      for (let i = 0; i < bytes.length; i += 16) {
+        const chunk = bytes.slice(i, i + 16);
+        const offset = i.toString(16).padStart(4, '0');
+        const hexPart = chunk.join(" ").padEnd(48, " ");
+        const asciiPart = chunk.map(b => {
+          const code = parseInt(b, 16);
+          return (code >= 32 && code <= 126) ? String.fromCharCode(code) : ".";
+        }).join("");
+
+        rowsHtml += `
+          <tr>
+            <td class="hex-offset">${offset}</td>
+            <td class="hex-bytes">${hexPart}</td>
+            <td class="hex-ascii">${escapeHtml(asciiPart)}</td>
+          </tr>
+        `;
+      }
+
+      hexTable.innerHTML = rowsHtml;
+    }
+
+    function toggleNode(header) {
+      const body = header.nextElementSibling;
+      if (body.style.display === "none") {
+        body.style.display = "block";
+        header.querySelector("span").innerText = header.querySelector("span").innerText.replace("▶", "▼");
+      } else {
+        body.style.display = "none";
+        header.querySelector("span").innerText = header.querySelector("span").innerText.replace("▼", "▶");
+      }
+    }
+
+    function switchInspectorTab(tab) {
+      document.getElementById("tabLayersBtn").classList.toggle("active", tab === 'layers');
+      document.getElementById("tabHexBtn").classList.toggle("active", tab === 'hex');
+      document.getElementById("inspectorLayerView").style.display = tab === 'layers' ? 'block' : 'none';
+      document.getElementById("inspectorHexView").style.display = tab === 'hex' ? 'block' : 'none';
+    }
+
+    function closeInspector() {
+      inspectorPanel.style.display = "none";
+      document.querySelectorAll("#packetTableBody tr").forEach(r => r.classList.remove("selected"));
+    }
+
+    function toggleCapture() {
+      isCapturing = !isCapturing;
+      const btnIcon = document.getElementById("captureBtnIcon");
+      const btnText = document.getElementById("captureBtnText");
+      const statusText = document.getElementById("captureStatusText");
+
+      if (isCapturing) {
+        btnIcon.innerText = "⏸";
+        btnText.innerText = "Pause";
+        statusText.innerText = "LIVE CAPTURE";
+        document.getElementById("captureStatus").style.color = "#34d399";
+      } else {
+        btnIcon.innerText = "▶";
+        btnText.innerText = "Resume";
+        statusText.innerText = "PAUSED";
+        document.getElementById("captureStatus").style.color = "#f59e0b";
+      }
+    }
+
+    function clearPackets() {
+      tableBody.innerHTML = "";
+      streamCounter.innerText = "0 shown";
+      closeInspector();
+    }
+
+    // Save Live Packets into SQLite Database
+    async function saveSessionToDb() {
+      const btn = document.getElementById("saveDbBtn");
+      if (!packetsData || packetsData.length === 0) {
+        alert("No packets captured yet to save!");
+        return;
+      }
+      btn.innerHTML = "<span>⏳</span> Saving...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/save-session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ packets: packetsData })
+        });
+        const result = await res.json();
+        if (result.status === "ok") {
+          btn.innerHTML = "<span>✓</span> Saved!";
+          setTimeout(() => {
+            btn.innerHTML = "<span>💾</span> Save to SQLite";
+            btn.disabled = false;
+          }, 2000);
+          alert(`Successfully saved ${result.saved_packets} packets into SQLite as Session #${result.session_id}!\nClick "📂 SQLite History" to view.`);
+        } else {
+          btn.innerHTML = "<span>💾</span> Save to SQLite";
+          btn.disabled = false;
+          alert(result.message || "Failed to save session");
+        }
+      } catch (err) {
+        btn.innerHTML = "<span>💾</span> Save to SQLite";
+        btn.disabled = false;
+        alert("Error saving to database: " + err.message);
+      }
+    }
+
+    // Sessions Modal
+    async function openSessionsModal() {
+      document.getElementById("sessionsModal").style.display = "flex";
+      const body = document.getElementById("sessionsModalBody");
+      try {
+        const res = await fetch("/api/history");
+        const data = await res.json();
+        if (data.sessions && data.sessions.length > 0) {
+          body.innerHTML = `
+            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
+              Click any session row to load and inspect its stored packets:
+            </div>
+            <table style="width: 100%; text-align: left; font-size: 12px; font-family: var(--font-mono);">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border-subtle); color: var(--text-muted);">
+                  <th style="padding: 8px;">Session ID</th>
+                  <th style="padding: 8px;">Recorded Date</th>
+                  <th style="padding: 8px;">Total Packets</th>
+                  <th style="padding: 8px;">Size</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.sessions.map(s => `
+                  <tr style="border-bottom: 1px solid rgba(255,255,255,0.03); cursor: pointer;" onclick="loadSession(${s.id})" onmouseover="this.style.background='rgba(56,189,248,0.1)'" onmouseout="this.style.background='transparent'">
+                    <td style="padding: 8px; color: var(--color-cyan); font-weight: 700;">#${s.id}</td>
+                    <td style="padding: 8px;">${new Date(s.start_time * 1000).toLocaleString()}</td>
+                    <td style="padding: 8px; color: var(--color-green);">${s.total_packets}</td>
+                    <td style="padding: 8px;">${(s.total_bytes / 1024).toFixed(1)} KB</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        } else {
+          body.innerHTML = "<div style='text-align: center; color: var(--text-dim); padding: 20px;'>No sessions stored in SQLite database yet.<br>Click <b>💾 Save to SQLite</b> in the top bar to save a session!</div>";
+        }
+      } catch (err) {
+        body.innerHTML = `<div style='color: #ef4444; padding: 20px;'>Failed to load SQLite history: ${err.message}</div>`;
+      }
+    }
+
+    async function loadSession(sessionId) {
+      closeSessionsModal();
+      try {
+        const res = await fetch(`/api/history/${sessionId}`);
+        const data = await res.json();
+        if (data.packets && data.packets.length > 0) {
+          clearPackets();
+          isCapturing = false;
+          document.getElementById("captureBtnIcon").innerText = "▶";
+          document.getElementById("captureBtnText").innerText = "Resume";
+          document.getElementById("captureStatusText").innerText = `VIEWING SESSION #${sessionId}`;
+          document.getElementById("captureStatus").style.color = "#38bdf8";
+
+          data.packets.forEach(p => {
+            handlePacket(p);
+          });
+        }
+      } catch (err) {
+        alert("Failed to load session packets: " + err.message);
+      }
+    }
+
+    function closeSessionsModal() {
+      document.getElementById("sessionsModal").style.display = "none";
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>

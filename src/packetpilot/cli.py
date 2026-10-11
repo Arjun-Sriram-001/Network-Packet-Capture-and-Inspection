@@ -43,11 +43,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json-fields", help="Comma-separated JSON fields to include")
     p.add_argument("--db-summary", help="Show summary report from an SQLite database file and exit")
 
+    p.add_argument("--web", action="store_true", help="Launch the real-time Cyber Web Dashboard")
+    p.add_argument("--web-host", default="127.0.0.1", help="Host for web dashboard (default: 127.0.0.1)")
+    p.add_argument("--web-port", type=int, default=8000, help="Port for web dashboard (default: 8000)")
+
     return p
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.web:
+        from packetpilot.web import start_web_server
+        start_web_server(
+            host=args.web_host,
+            port=args.web_port,
+            iface=args.iface,
+            pcap=args.read,
+            db_file=args.output_file or "packetpilot.db",
+        )
+        return 0
 
     if args.db_summary:
         print_db_summary(args.db_summary)

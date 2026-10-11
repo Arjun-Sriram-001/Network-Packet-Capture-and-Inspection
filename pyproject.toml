@@ -14,8 +14,9 @@ dependencies = ["scapy>=2.5", "rich>=13"]
 dev = ["pytest", "pytest-cov", "pytest-mock"]
 pcapy = ["pcapy-ng>=0.11"]
 pyshark = ["pyshark>=0.6"]
+web = ["fastapi>=0.100", "uvicorn>=0.22", "websockets>=11.0"]
 performance = ["pcapy-ng>=0.11", "pyshark>=0.6", "psutil>=5.9"]
-all = ["pcapy-ng>=0.11", "pyshark>=0.6", "psutil>=5.9"]
+all = ["pcapy-ng>=0.11", "pyshark>=0.6", "psutil>=5.9", "fastapi>=0.100", "uvicorn>=0.22", "websockets>=11.0"]
 
 [project.scripts]
 packetpilot = "packetpilot.cli:main"

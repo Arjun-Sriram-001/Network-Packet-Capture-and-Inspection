@@ -100,3 +100,17 @@ Modules Added: src/packetpilot/output/sqlite_writer.py, tests/test_sqlite_writer
 - Added --db-summary flag to print analytical summaries of past capture sessions
 - Added comprehensive unit tests in test_sqlite_writer.py and test_cli.py
 - All 46 tests pass
+------------------------------------------------------------
+Commit: feat: add cinematic real-time Cyber Web Dashboard
+Modules Modified: pyproject.toml, src/packetpilot/cli.py, README.md, DEV_LOG.txt
+Modules Added: src/packetpilot/web/, src/packetpilot/web/templates/dashboard.html, tests/test_web.py
+------------------------------------------------------------
+- Implemented real-time Cyber Web Dashboard using FastAPI and WebSockets
+- Designed dark NOC aesthetic with glassmorphism, animated scanning lines, and live pulse status indicators
+- Created 4 live metrics cards: Throughput (KB/s, MB/s), Packet Rate (PPS), Total Packets, and Volume
+- Implemented live-updating packet stream table with auto-scroll and instant search filtering
+- Added real-time Protocol Distribution Donut Chart and Top Talker endpoint meters
+- Built Wireshark-style Packet Inspector with Layer Tree breakdown and Raw Hex & ASCII Dump side-by-side
+- Added SQLite historical session viewer modal
+- Added CLI options: --web, --web-host, --web-port
+- Added comprehensive unit tests in test_web.py; all 50 tests pass

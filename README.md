@@ -9,6 +9,7 @@ A high-performance network packet capture and inspection tool with multiprocessi
 - **Plugin System**: Extensible DPI via setuptools entry points
 - **Built-in Protocol Parsers**: HTTP, TLS (SNI), DHCP, FTP
 - **Multiple Output Formats**: Rich terminal, JSON Lines, PCAP, SQLite (persistent metrics & packets)
+- **Real-Time Cyber Web Dashboard**: Modern animated UI with WebSockets, donut protocol breakdown, throughput graphs, and Wireshark-style layer tree & raw hex inspection
 - **Flexible Filtering**: Protocol, IP, port, BPF filters
 - **Live & PCAP Capture**: Real-time or offline analysis
 
@@ -18,11 +19,9 @@ A high-performance network packet capture and inspection tool with multiprocessi
 # Basic installation
 pip install -e .
 
-# With performance backends (requires system dependencies)
-pip install -e .[performance]
-# or individually:
-pip install pyshark      # Requires tshark (Wireshark CLI)
-pip install pcapy-ng     # Requires libpcap-dev / WinPcap/Npcap
+# With Web Dashboard and performance backends
+pip install -e .[web]
+pip install -e .[all]
 ```
 
 ### System Dependencies
@@ -36,6 +35,12 @@ pip install pcapy-ng     # Requires libpcap-dev / WinPcap/Npcap
 ## Quick Start
 
 ```bash
+# Launch the real-time Cyber Web Dashboard
+packetpilot --web
+
+# Launch Web Dashboard on custom port or interface
+packetpilot --web --web-port 8080 -i eth0
+
 # List network interfaces
 packetpilot --list-ifaces
 
@@ -95,6 +100,11 @@ Output:
   --output-file FILE      Output file path (for json/pcap/sqlite)
   --json-fields FIELDS    Comma-separated JSON fields to include
   --db-summary FILE       Show summary analytics of an SQLite database and exit
+
+Web Dashboard:
+  --web                   Launch the real-time Cyber Web Dashboard
+  --web-host HOST         Host to bind web dashboard (default: 127.0.0.1)
+  --web-port PORT         Port to bind web dashboard (default: 8000)
 ```
 
 ## Architecture
