@@ -214,6 +214,30 @@
       background: rgba(239, 68, 68, 0.25);
     }
 
+    .pill-btn {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill-btn:hover {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--color-blue);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--color-cyan);
+      border-color: var(--color-cyan);
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.3);
+    }
+
     /* Container */
     .dashboard-container {
       max-width: 1600px;
@@ -539,8 +563,8 @@
       background: #0f172a;
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
-      width: 600px;
-      max-width: 90%;
+      width: 720px;
+      max-width: 92%;
       max-height: 80vh;
       display: flex;
       flex-direction: column;
@@ -1216,44 +1240,95 @@
       }
     }
 
-    // Sessions Modal
+    // Sessions Modal with Full Database Analytics
     async function openSessionsModal() {
       document.getElementById("sessionsModal").style.display = "flex";
       const body = document.getElementById("sessionsModalBody");
+      body.innerHTML = "<div style='text-align: center; color: var(--text-muted); padding: 20px;'>Loading Database Analytics & Sessions...</div>";
+
       try {
-        const res = await fetch("/api/history");
-        const data = await res.json();
-        if (data.sessions && data.sessions.length > 0) {
-          body.innerHTML = `
-            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
-              Click any session row to load and inspect its stored packets:
+        const [historyRes, summaryRes] = await Promise.all([
+          fetch("/api/history"),
+          fetch("/api/db-summary")
+        ]);
+        const histData = await historyRes.json();
+        const sumData = await summaryRes.json();
+
+        let summaryHtml = "";
+        if (sumData && sumData.total_sessions > 0) {
+          summaryHtml = `
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;">
+              <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px;">
+                <div style="font-size: 10px; color: var(--text-dim); text-transform: uppercase;">Total Sessions</div>
+                <div style="font-size: 20px; font-weight: 700; color: var(--color-cyan); font-family: var(--font-mono);">${sumData.total_sessions}</div>
+              </div>
+              <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px;">
+                <div style="font-size: 10px; color: var(--text-dim); text-transform: uppercase;">Stored Packets</div>
+                <div style="font-size: 20px; font-weight: 700; color: var(--color-green); font-family: var(--font-mono);">${sumData.total_packets.toLocaleString()}</div>
+              </div>
+              <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px;">
+                <div style="font-size: 10px; color: var(--text-dim); text-transform: uppercase;">Database Volume</div>
+                <div style="font-size: 20px; font-weight: 700; color: var(--color-amber); font-family: var(--font-mono);">${(sumData.total_bytes / 1024).toFixed(1)} KB</div>
+              </div>
             </div>
-            <table style="width: 100%; text-align: left; font-size: 12px; font-family: var(--font-mono);">
+
+            <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+              <div style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Protocol Distribution Across All Sessions</div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                ${Object.entries(sumData.protocols || {}).map(([p, cnt]) => `
+                  <span class="badge-proto proto-${p}" style="font-size: 11px; padding: 4px 10px;">
+                    ${p}: ${cnt} pkts
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        let sessionsListHtml = "";
+        if (histData.sessions && histData.sessions.length > 0) {
+          sessionsListHtml = `
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: flex; justify-content: space-between;">
+              <span>Recorded Session History</span>
+              <span style="font-size: 11px; color: var(--text-dim);">Click to load into live dashboard</span>
+            </div>
+            <table style="width: 100%; text-align: left; font-size: 12px; font-family: var(--font-mono); border-collapse: collapse;">
               <thead>
                 <tr style="border-bottom: 1px solid var(--border-subtle); color: var(--text-muted);">
-                  <th style="padding: 8px;">Session ID</th>
-                  <th style="padding: 8px;">Recorded Date</th>
-                  <th style="padding: 8px;">Total Packets</th>
+                  <th style="padding: 8px;">ID</th>
+                  <th style="padding: 8px;">Date Recorded</th>
+                  <th style="padding: 8px;">Packets</th>
                   <th style="padding: 8px;">Size</th>
+                  <th style="padding: 8px; text-align: right;">Action</th>
                 </tr>
               </thead>
               <tbody>
-                ${data.sessions.map(s => `
-                  <tr style="border-bottom: 1px solid rgba(255,255,255,0.03); cursor: pointer;" onclick="loadSession(${s.id})" onmouseover="this.style.background='rgba(56,189,248,0.1)'" onmouseout="this.style.background='transparent'">
+                ${histData.sessions.map(s => `
+                  <tr style="border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer;" onclick="loadSession(${s.id})" onmouseover="this.style.background='rgba(56,189,248,0.1)'" onmouseout="this.style.background='transparent'">
                     <td style="padding: 8px; color: var(--color-cyan); font-weight: 700;">#${s.id}</td>
                     <td style="padding: 8px;">${new Date(s.start_time * 1000).toLocaleString()}</td>
                     <td style="padding: 8px; color: var(--color-green);">${s.total_packets}</td>
                     <td style="padding: 8px;">${(s.total_bytes / 1024).toFixed(1)} KB</td>
+                    <td style="padding: 8px; text-align: right;">
+                      <button class="btn" style="padding: 3px 8px; font-size: 10px; color: var(--color-cyan); border-color: rgba(6,182,212,0.3);">▶ Load</button>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
             </table>
           `;
         } else {
-          body.innerHTML = "<div style='text-align: center; color: var(--text-dim); padding: 20px;'>No sessions stored in SQLite database yet.<br>Click <b>💾 Save to SQLite</b> in the top bar to save a session!</div>";
+          sessionsListHtml = `
+            <div style="text-align: center; color: var(--text-dim); padding: 24px; background: rgba(15, 23, 42, 0.4); border-radius: 8px; border: 1px dashed var(--border-subtle);">
+              No sessions stored in SQLite database yet.<br>
+              Click <b>💾 Save to SQLite</b> in the top bar to save your current capture!
+            </div>
+          `;
         }
+
+        body.innerHTML = summaryHtml + sessionsListHtml;
       } catch (err) {
-        body.innerHTML = `<div style='color: #ef4444; padding: 20px;'>Failed to load SQLite history: ${err.message}</div>`;
+        body.innerHTML = `<div style="color: #ef4444; padding: 20px;">Failed to load database analytics: ${err.message}</div>`;
       }
     }
 

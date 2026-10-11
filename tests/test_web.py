@@ -28,6 +28,33 @@ def test_web_app_endpoints(tmp_path):
     assert res.status_code == 200
     assert "sessions" in res.json()
 
+    # Test db-summary API
+    res = client.get("/api/db-summary")
+    assert res.status_code == 200
+    assert "total_sessions" in res.json()
+    assert "total_packets" in res.json()
+
+    # Test save-session API
+    sample_packet = {
+        "timestamp": 1000.0,
+        "src_ip": "192.168.1.1",
+        "dst_ip": "8.8.8.8",
+        "protocol": "TCP",
+        "src_port": 1234,
+        "dst_port": 80,
+        "size": 60,
+    }
+    res = client.post("/api/save-session", json={"packets": [sample_packet]})
+    assert res.status_code == 200
+    assert res.json()["status"] == "ok"
+    assert res.json()["saved_packets"] == 1
+
+    # Verify db-summary now reports 1 session
+    res = client.get("/api/db-summary")
+    assert res.status_code == 200
+    assert res.json()["total_sessions"] == 1
+    assert res.json()["total_packets"] == 1
+
 
 def test_format_packet_for_web():
     info = PacketInfo(

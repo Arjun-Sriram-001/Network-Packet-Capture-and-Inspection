@@ -107,6 +107,58 @@ def create_app(db_file: str = "packetpilot.db", iface: str | None = None, pcap: 
         except Exception as e:
             return JSONResponse({"error": str(e)}, status_code=500)
 
+    @app.get("/api/db-summary")
+    async def get_db_summary():
+        if not os.path.exists(db_file):
+            return {
+                "total_sessions": 0,
+                "total_packets": 0,
+                "total_bytes": 0,
+                "protocols": {},
+                "top_sources": [],
+                "top_destinations": [],
+                "top_dns": [],
+            }
+        try:
+            conn = sqlite3.connect(db_file)
+            conn.row_factory = sqlite3.Row
+            cur = conn.cursor()
+            cur.execute("SELECT COUNT(*) AS count, SUM(total_packets) AS total_pkts, SUM(total_bytes) AS total_bytes FROM sessions")
+            session_stat = cur.fetchone()
+
+            total_sessions = session_stat["count"] if session_stat else 0
+            total_pkts = session_stat["total_pkts"] or 0
+            total_bytes = session_stat["total_bytes"] or 0
+
+            cur.execute("SELECT protocol, COUNT(*) AS count FROM packets GROUP BY protocol ORDER BY count DESC")
+            proto_rows = cur.fetchall()
+            protocols = {r["protocol"]: r["count"] for r in proto_rows}
+
+            cur.execute("SELECT src_ip, COUNT(*) AS count FROM packets WHERE src_ip IS NOT NULL GROUP BY src_ip ORDER BY count DESC LIMIT 5")
+            src_rows = cur.fetchall()
+            top_sources = [{"ip": r["src_ip"], "count": r["count"]} for r in src_rows]
+
+            cur.execute("SELECT dst_ip, COUNT(*) AS count FROM packets WHERE dst_ip IS NOT NULL GROUP BY dst_ip ORDER BY count DESC LIMIT 5")
+            dst_rows = cur.fetchall()
+            top_destinations = [{"ip": r["dst_ip"], "count": r["count"]} for r in dst_rows]
+
+            cur.execute("SELECT dns_query, COUNT(*) AS count FROM packets WHERE dns_query IS NOT NULL GROUP BY dns_query ORDER BY count DESC LIMIT 5")
+            dns_rows = cur.fetchall()
+            top_dns = [{"query": r["dns_query"], "count": r["count"]} for r in dns_rows]
+
+            conn.close()
+            return {
+                "total_sessions": total_sessions,
+                "total_packets": total_pkts,
+                "total_bytes": total_bytes,
+                "protocols": protocols,
+                "top_sources": top_sources,
+                "top_destinations": top_destinations,
+                "top_dns": top_dns,
+            }
+        except Exception as e:
+            return JSONResponse({"error": str(e)}, status_code=500)
+
     @app.post("/api/save-session")
     async def save_session_endpoint(data: dict[str, Any]):
         """Save a batch of packets from the frontend into the SQLite database."""
