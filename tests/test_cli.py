@@ -212,3 +212,27 @@ def test_main_filter_port(mock_capture_pcap, capsys):
 
     exit_code = main(["-r", "tests/data/sample.pcap", "--port", "80"])
     assert exit_code == 0
+
+
+@patch("packetpilot.cli.capture.capture_pcap")
+def test_main_output_sqlite(mock_capture_pcap, tmp_path, capsys):
+    from scapy.layers.inet import IP, TCP
+    pkt = IP(src="10.0.0.1", dst="10.0.0.2") / TCP(sport=1234, dport=80)
+
+    def fake_capture_pcap(path, callback, count=0):
+        callback(pkt)
+
+    mock_capture_pcap.side_effect = fake_capture_pcap
+
+    db_path = str(tmp_path / "cli_test.db")
+    exit_code = main(["-r", "tests/data/sample.pcap", "--output", "sqlite", "--output-file", db_path])
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    assert "Session saved to SQLite" in captured.out
+
+
+@patch("packetpilot.cli.print_db_summary")
+def test_main_db_summary(mock_print_summary):
+    exit_code = main(["--db-summary", "dummy.db"])
+    assert exit_code == 0
+    mock_print_summary.assert_called_once_with("dummy.db")

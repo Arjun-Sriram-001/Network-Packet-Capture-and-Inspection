@@ -13,6 +13,7 @@ from packetpilot import capture
 from packetpilot.capture import get_backend, list_backends
 from packetpilot.parsing import get_parser
 from packetpilot.output import get_writer
+from packetpilot.output.sqlite_writer import print_db_summary
 from packetpilot.core import Pipeline, PipelineConfig
 
 
@@ -37,15 +38,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--plugins", help="Comma-separated list of plugins to enable (default: all)")
     p.add_argument("--no-plugins", action="store_true", help="Disable all DPI plugins")
 
-    p.add_argument("--output", choices=["rich", "json", "pcap"], default="rich", help="Output format")
-    p.add_argument("--output-file", help="Output file path (for json/pcap)")
+    p.add_argument("--output", choices=["rich", "json", "pcap", "sqlite"], default="rich", help="Output format")
+    p.add_argument("--output-file", help="Output file path (for json/pcap/sqlite)")
     p.add_argument("--json-fields", help="Comma-separated JSON fields to include")
+    p.add_argument("--db-summary", help="Show summary report from an SQLite database file and exit")
 
     return p
 
 
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.db_summary:
+        print_db_summary(args.db_summary)
+        return 0
 
     enabled_plugins = None
     if args.no_plugins:
@@ -69,7 +75,7 @@ def main(argv=None) -> int:
     writer = get_writer(
         args.output,
         file=open(args.output_file, "w") if args.output_file and args.output == "json" else None,
-        filename=args.output_file if args.output == "pcap" else None,
+        filename=args.output_file if args.output in ("pcap", "sqlite") else None,
         fields=args.json_fields.split(",") if args.json_fields else None,
     )
 
@@ -189,6 +195,8 @@ def main(argv=None) -> int:
     if args.output == "rich":
         if hasattr(writer, "summary"):
             writer.summary()
+    elif args.output == "sqlite":
+        print(f"Session saved to SQLite: {args.output_file or 'packetpilot.db'} ({shown} packets)")
 
     return 0
 

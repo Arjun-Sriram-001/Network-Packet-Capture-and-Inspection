@@ -88,3 +88,15 @@ Modules Modified: README.md, DEV_LOG.txt
 ------------------------------------------------------------
 - Added comprehensive README with architecture overview, usage examples, plugin development guide
 - Updated DEV_LOG with dev_v2 changes
+------------------------------------------------------------
+Commit: feat: add SQLite persistent storage and database summary analytics
+Modules Modified: src/packetpilot/output/__init__.py, src/packetpilot/cli.py, README.md, DEV_LOG.txt
+Modules Added: src/packetpilot/output/sqlite_writer.py, tests/test_sqlite_writer.py
+------------------------------------------------------------
+- Implemented SQLiteWriter for persistent capture session and packet storage
+- Added sessions table with start/end time, total packet count, byte count, and protocol distribution
+- Added packets table with indexed session_id, timestamp, IP addresses, ports, protocol, and JSON-serialized app_data
+- Added --output sqlite and --output-file options to CLI
+- Added --db-summary flag to print analytical summaries of past capture sessions
+- Added comprehensive unit tests in test_sqlite_writer.py and test_cli.py
+- All 46 tests pass

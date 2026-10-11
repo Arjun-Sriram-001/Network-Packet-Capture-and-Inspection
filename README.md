@@ -8,7 +8,7 @@ A high-performance network packet capture and inspection tool with multiprocessi
 - **Multiprocessing Pipeline**: Producer-consumer architecture with configurable worker pools
 - **Plugin System**: Extensible DPI via setuptools entry points
 - **Built-in Protocol Parsers**: HTTP, TLS (SNI), DHCP, FTP
-- **Multiple Output Formats**: Rich terminal, JSON Lines, PCAP
+- **Multiple Output Formats**: Rich terminal, JSON Lines, PCAP, SQLite (persistent metrics & packets)
 - **Flexible Filtering**: Protocol, IP, port, BPF filters
 - **Live & PCAP Capture**: Real-time or offline analysis
 
@@ -51,6 +51,12 @@ packetpilot -r capture.pcap
 # JSON output for processing
 packetpilot -r capture.pcap --output json | jq .
 
+# Save captured traffic to persistent SQLite database
+packetpilot -r capture.pcap --output sqlite --output-file traffic.db
+
+# View summary analytics of an SQLite database
+packetpilot --db-summary traffic.db
+
 # Save enriched packets to new PCAP
 packetpilot -r capture.pcap --output pcap --output-file enriched.pcap
 
@@ -85,9 +91,10 @@ Plugin System (DPI):
   --no-plugins            Disable all DPI plugins
 
 Output:
-  --output FORMAT         Output format: rich, json, pcap (default: rich)
-  --output-file FILE      Output file path (for json/pcap)
+  --output FORMAT         Output format: rich, json, pcap, sqlite (default: rich)
+  --output-file FILE      Output file path (for json/pcap/sqlite)
   --json-fields FIELDS    Comma-separated JSON fields to include
+  --db-summary FILE       Show summary analytics of an SQLite database and exit
 ```
 
 ## Architecture

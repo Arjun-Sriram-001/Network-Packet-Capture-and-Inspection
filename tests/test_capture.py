@@ -1,7 +1,6 @@
 from scapy.all import IP, TCP, Ether
 from packetpilot.capture import process_packet
 
-
 def test_process_packet_callback(capsys):
     ether_layer = Ether()
     ip_layer = IP(src="192.168.1.10", dst="192.168.1.1")
